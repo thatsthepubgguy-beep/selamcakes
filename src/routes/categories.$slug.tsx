@@ -383,9 +383,15 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
                 <span className="font-semibold text-[#c04872]">ETB {Number(item.price ?? 0).toFixed(0)}</span>
               </div>
             </div>
-            <p className="mt-4 text-sm text-slate-500">
-              We'll call {phone} shortly to confirm.
-            </p>
+            {confirmation ? (
+              <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700 ring-1 ring-emerald-100">
+                {confirmation}
+              </p>
+            ) : (
+              <p className="mt-4 text-sm text-slate-500">
+                We'll call {phone} shortly to confirm.
+              </p>
+            )}
             <button
               type="button"
               onClick={onClose}
