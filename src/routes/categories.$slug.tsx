@@ -189,7 +189,12 @@ function CategoryPage() {
       </div>
 
       {checkoutItem ? (
-        <CheckoutModal item={checkoutItem} categoryId={cat?.id ?? null} onClose={() => setCheckoutItem(null)} />
+        <CheckoutModal
+          item={checkoutItem}
+          categoryId={cat?.id ?? null}
+          categoryName={cat?.title ?? null}
+          onClose={() => setCheckoutItem(null)}
+        />
       ) : null}
     </main>
   );
