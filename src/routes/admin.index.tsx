@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Cake, LayoutGrid, ShoppingBag, LogOut, Store,
   Boxes, CheckCircle2, XCircle, Tag, Plus, Pencil, Trash2, Upload, X, FolderOpen,
-  GripVertical, Camera, Loader2,
+  GripVertical, Camera, Loader2, Settings as SettingsIcon, Send, UserCog,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import "@/components/sweet-bloom/menu-admin.css";
@@ -58,7 +58,7 @@ function uploadFailureMessage(message: string) {
   return `Upload failed: ${message}`;
 }
 
-type Section = "overview" | "orders" | "menu" | "categories";
+type Section = "overview" | "orders" | "menu" | "categories" | "settings";
 
 type ShopItem = {
   id: string;
@@ -254,6 +254,7 @@ function AdminDashboard() {
     { id: "orders", label: "Orders", icon: ShoppingBag },
     { id: "categories", label: "Categories", icon: FolderOpen },
     { id: "menu", label: "Shop Items", icon: Tag },
+    { id: "settings", label: "Settings", icon: SettingsIcon },
   ];
 
   return (
@@ -597,6 +598,10 @@ function AdminDashboard() {
             </section>
           </>
         )}
+
+        {section === "settings" && <SettingsPanel />}
+
+
 
       </main>
 
@@ -1297,5 +1302,239 @@ function CategoryEditor({ initial, existingKeys, onClose, onSaved }: {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Normalize a Telegram username or link into a bare username (no @, no URL). */
+export function normalizeTelegramUsername(raw: string): string {
+  let v = (raw || "").trim();
+  v = v.replace(/^https?:\/\/(t\.me|telegram\.me)\//i, "");
+  v = v.replace(/^@/, "");
+  v = v.replace(/\/+$/, "");
+  return v.trim();
+}
+
+const settingsInp: React.CSSProperties = {
+  width: "100%", padding: "11px 12px", borderRadius: 12,
+  border: "1.5px solid var(--ma-line)", fontSize: 14, fontFamily: "inherit",
+  color: "var(--ma-brown)", outline: "none",
+};
+
+function SettingsPanel() {
+  // ---- Telegram settings ----
+  const [tgUsername, setTgUsername] = useState("");
+  const [tgLoading, setTgLoading] = useState(true);
+  const [tgSaving, setTgSaving] = useState(false);
+  const [tgMsg, setTgMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  // ---- Admin account ----
+  const [accEmail, setAccEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [accSaving, setAccSaving] = useState(false);
+  const [accMsg, setAccMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  // ---- Password ----
+  const [curPw, setCurPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwMsg, setPwMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from("app_settings" as any)
+        .select("value")
+        .eq("key", "telegram_username")
+        .maybeSingle();
+      setTgUsername(((data as any)?.value as string) ?? "");
+      setTgLoading(false);
+
+      const { data: userData } = await supabase.auth.getUser();
+      const u = userData?.user;
+      if (u) {
+        setAccEmail(u.email ?? "");
+        setUsername((u.user_metadata?.username as string) ?? "");
+      }
+    })();
+  }, []);
+
+  async function saveTelegram(e: React.FormEvent) {
+    e.preventDefault();
+    setTgMsg(null);
+    const normalized = normalizeTelegramUsername(tgUsername);
+    if (!normalized) return setTgMsg({ type: "err", text: "Please enter a Telegram username." });
+    if (!/^[A-Za-z0-9_]{3,64}$/.test(normalized)) {
+      return setTgMsg({ type: "err", text: "Username may only contain letters, numbers, and underscores (3–64 chars)." });
+    }
+    setTgSaving(true);
+    const { error } = await supabase
+      .from("app_settings" as any)
+      .upsert({ key: "telegram_username", value: normalized }, { onConflict: "key" });
+    setTgSaving(false);
+    if (error) { setTgMsg({ type: "err", text: "Could not save: " + error.message }); return; }
+    setTgUsername(normalized);
+    setTgMsg({ type: "ok", text: "Telegram username saved successfully." });
+  }
+
+  async function saveAccount(e: React.FormEvent) {
+    e.preventDefault();
+    setAccMsg(null);
+    const uname = username.trim();
+    if (uname.length > 60) return setAccMsg({ type: "err", text: "Username is too long." });
+    const email = accEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return setAccMsg({ type: "err", text: "Please enter a valid email address." });
+    }
+    setAccSaving(true);
+    const { error } = await supabase.auth.updateUser({
+      email,
+      data: { username: uname },
+    });
+    setAccSaving(false);
+    if (error) { setAccMsg({ type: "err", text: "Could not update account: " + error.message }); return; }
+    setAccMsg({
+      type: "ok",
+      text: "Account updated successfully. If you changed your email, check your inbox to confirm the change.",
+    });
+  }
+
+  async function savePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwMsg(null);
+    if (!curPw) return setPwMsg({ type: "err", text: "Please enter your current password." });
+    if (newPw.length < 8) return setPwMsg({ type: "err", text: "New password must be at least 8 characters." });
+    if (newPw !== confirmPw) return setPwMsg({ type: "err", text: "New password and confirmation do not match." });
+
+    setPwSaving(true);
+    // Verify current password by re-authenticating.
+    const { data: userData } = await supabase.auth.getUser();
+    const email = userData?.user?.email;
+    if (!email) { setPwSaving(false); return setPwMsg({ type: "err", text: "Could not determine your account email." }); }
+    const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password: curPw });
+    if (signInErr) {
+      setPwSaving(false);
+      return setPwMsg({ type: "err", text: "Current password is incorrect." });
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPw });
+    setPwSaving(false);
+    if (error) { setPwMsg({ type: "err", text: "Could not change password: " + error.message }); return; }
+    setCurPw(""); setNewPw(""); setConfirmPw("");
+    setPwMsg({ type: "ok", text: "Password changed successfully." });
+  }
+
+  const notice = (m: { type: "ok" | "err"; text: string } | null) =>
+    m ? (
+      <div style={{
+        marginTop: 12, padding: "10px 14px", borderRadius: 12, fontSize: 13.5, fontWeight: 600,
+        background: m.type === "ok" ? "#DCF4E8" : "#FBE0EA",
+        color: m.type === "ok" ? "#1F8A5B" : "#9F1239",
+      }}>
+        {m.text}
+      </div>
+    ) : null;
+
+  return (
+    <>
+      <h1 className="ma-page-title">Settings</h1>
+      <p className="ma-page-sub">Manage your Telegram contact and admin account.</p>
+
+      {/* ---- Telegram settings ---- */}
+      <section className="ma-card" style={{ marginBottom: 26 }}>
+        <div className="ma-card-head">
+          <h2 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Send size={18} /> Telegram Settings
+          </h2>
+        </div>
+        <div style={{ padding: 24, maxWidth: 520 }}>
+          <p style={{ margin: "0 0 16px", color: "var(--ma-muted)", fontSize: 13.5 }}>
+            The ordering system opens this Telegram profile so customers can send their order.
+          </p>
+          <form onSubmit={saveTelegram}>
+            <div className="ma-field">
+              <span>Telegram Username</span>
+              <input
+                type="text"
+                value={tgUsername}
+                onChange={(e) => setTgUsername(e.target.value)}
+                placeholder="selamcake or https://t.me/selamcake"
+                disabled={tgLoading}
+                style={settingsInp}
+              />
+              <p style={{ margin: "6px 0 0", color: "var(--ma-muted)", fontSize: 12 }}>
+                Opens as https://t.me/{normalizeTelegramUsername(tgUsername) || "…"}
+              </p>
+            </div>
+            {notice(tgMsg)}
+            <div style={{ marginTop: 16 }}>
+              <button className="ma-add-btn" type="submit" disabled={tgSaving || tgLoading}>
+                {tgSaving ? "Saving…" : "Save"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      {/* ---- Admin account ---- */}
+      <section className="ma-card" style={{ marginBottom: 26 }}>
+        <div className="ma-card-head">
+          <h2 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <UserCog size={18} /> Admin Account
+          </h2>
+        </div>
+        <div style={{ padding: 24, maxWidth: 520 }}>
+          <form onSubmit={saveAccount}>
+            <div className="ma-field">
+              <span>Username</span>
+              <input type="text" value={username} onChange={(e) => setUsername(e.target.value)}
+                maxLength={60} style={settingsInp} />
+            </div>
+            <div className="ma-field">
+              <span>Email</span>
+              <input type="email" value={accEmail} onChange={(e) => setAccEmail(e.target.value)}
+                style={settingsInp} />
+            </div>
+            {notice(accMsg)}
+            <div style={{ marginTop: 16 }}>
+              <button className="ma-add-btn" type="submit" disabled={accSaving}>
+                {accSaving ? "Saving…" : "Save Account"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      {/* ---- Password ---- */}
+      <section className="ma-card">
+        <div className="ma-card-head">
+          <h2>Change Password</h2>
+        </div>
+        <div style={{ padding: 24, maxWidth: 520 }}>
+          <form onSubmit={savePassword}>
+            <div className="ma-field">
+              <span>Current Password</span>
+              <input type="password" value={curPw} onChange={(e) => setCurPw(e.target.value)}
+                autoComplete="current-password" style={settingsInp} />
+            </div>
+            <div className="ma-field">
+              <span>New Password</span>
+              <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)}
+                autoComplete="new-password" style={settingsInp} />
+            </div>
+            <div className="ma-field">
+              <span>Confirm New Password</span>
+              <input type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)}
+                autoComplete="new-password" style={settingsInp} />
+            </div>
+            {notice(pwMsg)}
+            <div style={{ marginTop: 16 }}>
+              <button className="ma-add-btn" type="submit" disabled={pwSaving}>
+                {pwSaving ? "Updating…" : "Change Password"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </>
   );
 }
