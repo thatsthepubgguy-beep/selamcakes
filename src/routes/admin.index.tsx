@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Cake, LayoutGrid, ShoppingBag, LogOut, Store,
   Boxes, CheckCircle2, XCircle, Tag, Plus, Pencil, Trash2, Upload, X, FolderOpen,
-  GripVertical, Camera, Loader2,
+  GripVertical, Camera, Loader2, Settings as SettingsIcon, Send, UserCog,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import "@/components/sweet-bloom/menu-admin.css";
@@ -58,7 +58,7 @@ function uploadFailureMessage(message: string) {
   return `Upload failed: ${message}`;
 }
 
-type Section = "overview" | "orders" | "menu" | "categories";
+type Section = "overview" | "orders" | "menu" | "categories" | "settings";
 
 type ShopItem = {
   id: string;
