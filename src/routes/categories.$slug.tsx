@@ -210,8 +210,23 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<{ id: string; delivery_date: string } | null>(null);
   const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [telegramUsername, setTelegramUsername] = useState("selamcake");
 
-  const TELEGRAM_URL = "https://t.me/selamcake";
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const { data } = await supabase
+        .from("app_settings" as any)
+        .select("value")
+        .eq("key", "telegram_username")
+        .maybeSingle();
+      const val = ((data as any)?.value as string)?.trim();
+      if (alive && val) setTelegramUsername(val);
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const TELEGRAM_URL = `https://t.me/${telegramUsername}`;
 
   function buildSummary(orderId: string, createdAt: string | null): string {
     const total = Number(item.price) || 0;
