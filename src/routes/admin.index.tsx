@@ -254,6 +254,7 @@ function AdminDashboard() {
     { id: "orders", label: "Orders", icon: ShoppingBag },
     { id: "categories", label: "Categories", icon: FolderOpen },
     { id: "menu", label: "Shop Items", icon: Tag },
+    { id: "settings", label: "Settings", icon: SettingsIcon },
   ];
 
   return (
