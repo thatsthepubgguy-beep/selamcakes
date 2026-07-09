@@ -459,6 +459,15 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
                   className="w-full rounded-2xl border border-pink-100 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#e75480] focus:ring-2 focus:ring-pink-100"
                 />
               </Field>
+              <Field label="Special instructions (optional)">
+                <textarea
+                  value={instructions}
+                  onChange={(e) => setInstructions(e.target.value)}
+                  maxLength={300}
+                  rows={2}
+                  className="w-full rounded-2xl border border-pink-100 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#e75480] focus:ring-2 focus:ring-pink-100"
+                />
+              </Field>
             </div>
 
             {error ? (
