@@ -189,20 +189,92 @@ function CategoryPage() {
       </div>
 
       {checkoutItem ? (
-        <CheckoutModal item={checkoutItem} categoryId={cat?.id ?? null} onClose={() => setCheckoutItem(null)} />
+        <CheckoutModal
+          item={checkoutItem}
+          categoryId={cat?.id ?? null}
+          categoryName={cat?.title ?? null}
+          onClose={() => setCheckoutItem(null)}
+        />
       ) : null}
     </main>
   );
 }
 
-function CheckoutModal({ item, categoryId, onClose }: { item: Item; categoryId: string | null; onClose: () => void }) {
+function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item; categoryId: string | null; categoryName: string | null; onClose: () => void }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
   const [address, setAddress] = useState("");
+  const [instructions, setInstructions] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<{ id: string; delivery_date: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<string | null>(null);
+
+  const TELEGRAM_URL = "https://t.me/selamcake";
+
+  function buildSummary(orderId: string, createdAt: string | null): string {
+    const total = Number(item.price) || 0;
+    const when = createdAt ? new Date(createdAt) : new Date();
+    const orderTime =
+      `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, "0")}-${String(when.getDate()).padStart(2, "0")} ` +
+      when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true });
+    const lines: string[] = [];
+    lines.push("🧁 NEW CAKE ORDER");
+    lines.push("");
+    lines.push(`Order ID: #${orderId.slice(0, 8).toUpperCase()}`);
+    lines.push("");
+    lines.push("Customer:");
+    lines.push(name.trim());
+    lines.push("");
+    lines.push("Phone:");
+    lines.push(phone.trim());
+    lines.push("");
+    lines.push("Products:");
+    lines.push(`• ${item.name} × 1`);
+    lines.push("");
+    lines.push("Category:");
+    lines.push(categoryName || "—");
+    lines.push("");
+    lines.push("Subtotal:");
+    lines.push(`ETB ${total.toLocaleString()}`);
+    lines.push("");
+    lines.push("Delivery Address:");
+    lines.push(address.trim() || "—");
+    lines.push("");
+    lines.push("Special Instructions:");
+    lines.push(instructions.trim() || "—");
+    lines.push("");
+    lines.push("Order Time:");
+    lines.push(orderTime);
+    lines.push("");
+    lines.push("Thank you.");
+    return lines.join("\n");
+  }
+
+  async function copyToClipboard(text: string) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+    } catch {
+      /* fall through to legacy copy */
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch {
+      /* ignore — Telegram still opens */
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -241,6 +313,17 @@ function CheckoutModal({ item, categoryId, onClose }: { item: Item; categoryId: 
         throw new Error(body?.error || "Could not place order");
       }
       const body = await res.json();
+
+      // Generate the structured order summary and copy it to the clipboard.
+      const summary = buildSummary(body.id, body.created_at ?? null);
+      await copyToClipboard(summary);
+
+      // Open the Telegram profile in a new tab so the customer can paste & send.
+      window.open(TELEGRAM_URL, "_blank", "noopener,noreferrer");
+
+      setConfirmation(
+        "Your order has been saved successfully. The order details have been copied to your clipboard. Telegram has been opened—simply paste the message into the chat and press Send.",
+      );
       setSuccess({ id: body.id, delivery_date: body.delivery_date });
     } catch (err: any) {
       setError(err?.message || "Something went wrong");
@@ -300,9 +383,15 @@ function CheckoutModal({ item, categoryId, onClose }: { item: Item; categoryId: 
                 <span className="font-semibold text-[#c04872]">ETB {Number(item.price ?? 0).toFixed(0)}</span>
               </div>
             </div>
-            <p className="mt-4 text-sm text-slate-500">
-              We'll call {phone} shortly to confirm.
-            </p>
+            {confirmation ? (
+              <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700 ring-1 ring-emerald-100">
+                {confirmation}
+              </p>
+            ) : (
+              <p className="mt-4 text-sm text-slate-500">
+                We'll call {phone} shortly to confirm.
+              </p>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -366,6 +455,15 @@ function CheckoutModal({ item, categoryId, onClose }: { item: Item; categoryId: 
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   maxLength={250}
+                  rows={2}
+                  className="w-full rounded-2xl border border-pink-100 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#e75480] focus:ring-2 focus:ring-pink-100"
+                />
+              </Field>
+              <Field label="Special instructions (optional)">
+                <textarea
+                  value={instructions}
+                  onChange={(e) => setInstructions(e.target.value)}
+                  maxLength={300}
                   rows={2}
                   className="w-full rounded-2xl border border-pink-100 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#e75480] focus:ring-2 focus:ring-pink-100"
                 />
