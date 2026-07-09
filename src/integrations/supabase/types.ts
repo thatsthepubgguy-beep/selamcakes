@@ -226,7 +226,7 @@ export type Database = {
         Insert: {
           available?: boolean
           available_today?: boolean
-          cat?: string
+          cat: string
           created_at?: string
           id: string
           img?: string
