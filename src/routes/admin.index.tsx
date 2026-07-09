@@ -599,6 +599,10 @@ function AdminDashboard() {
           </>
         )}
 
+        {section === "settings" && <SettingsPanel />}
+
+
+
       </main>
 
       {editing && (
