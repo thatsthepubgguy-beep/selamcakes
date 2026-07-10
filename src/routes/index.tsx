@@ -48,7 +48,7 @@ function Home() {
     const q = query.trim().toLowerCase();
     if (!q) return cats;
     return cats.filter(
-      (c) =>
+      (c: Category) =>
         c.title?.toLowerCase().includes(q) ||
         c.sub?.toLowerCase().includes(q) ||
         c.key?.toLowerCase().includes(q),
