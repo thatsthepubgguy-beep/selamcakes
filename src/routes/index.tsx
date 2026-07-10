@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowRight, Search, ShoppingCart, Sparkles } from "lucide-react";
 
@@ -30,41 +30,19 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
     ],
   }),
+  loader: async () => {
+    const { data: catData } = await supabase
+      .from("shop_categories" as any)
+      .select("id,key,title,sub,badge,img,sort_order")
+      .order("sort_order", { ascending: true });
+    return { cats: ((catData ?? []) as any[]) as Category[] };
+  },
   component: Home,
 });
 
 function Home() {
-  const [cats, setCats] = useState<Category[]>([]);
-  const [covers, setCovers] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
+  const { cats } = Route.useLoaderData();
   const [query, setQuery] = useState("");
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      const [{ data: catData }, { data: itemData }] = await Promise.all([
-        supabase
-          .from("shop_categories" as any)
-          .select("id,key,title,sub,badge,img,sort_order")
-          .order("sort_order", { ascending: true }),
-        supabase
-          .from("shop_items" as any)
-          .select("cat,img,sort_order")
-          .order("sort_order", { ascending: true }),
-      ]);
-      if (!alive) return;
-      const fallback: Record<string, string> = {};
-      for (const it of (itemData ?? []) as any[]) {
-        if (it?.cat && it?.img && !fallback[it.cat]) fallback[it.cat] = it.img;
-      }
-      setCovers(fallback);
-      setCats(((catData ?? []) as any[]) as Category[]);
-      setLoading(false);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
