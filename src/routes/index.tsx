@@ -120,16 +120,7 @@ function Home() {
           </div>
         </div>
 
-        {loading ? (
-          <div className="space-y-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-32 animate-pulse rounded-3xl bg-white shadow-sm ring-1 ring-pink-100/60"
-              />
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
+        {filtered.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-pink-200 bg-white/70 p-16 text-center">
             <p className="text-lg font-medium text-slate-700">
               {query ? "No categories match your search." : "Check back soon for our new cakes!"}
