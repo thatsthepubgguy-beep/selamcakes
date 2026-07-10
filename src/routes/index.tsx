@@ -131,8 +131,8 @@ function Home() {
           </div>
         ) : (
           <ul className="space-y-4">
-            {filtered.map((c) => {
-              const cover = c.img || covers[c.key] || "";
+            {filtered.map((c: Category) => {
+              const cover = c.img || "";
               return (
                 <li key={c.id}>
                   <Link
