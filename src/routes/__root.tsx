@@ -78,14 +78,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "Selam Cake Shop" },
+      { name: "description", content: "Browse Selam Cake Shop's collection of handcrafted cakes, cupcakes and pastries. Order fresh cakes for weddings, birthdays and every celebration." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "Selam Cake Shop" },
+      { property: "og:description", content: "Browse Selam Cake Shop's collection of handcrafted cakes, cupcakes and pastries. Order fresh cakes for weddings, birthdays and every celebration." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Selam Cake Shop" },
+      { name: "twitter:description", content: "Browse Selam Cake Shop's collection of handcrafted cakes, cupcakes and pastries. Order fresh cakes for weddings, birthdays and every celebration." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/d7a27c8e-7569-4f83-8751-c56c49062f6d/id-preview-01f2193e--166c453a-4fb4-4c59-abde-5ab2c6d3147b.lovable.app-1783761293591.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/d7a27c8e-7569-4f83-8751-c56c49062f6d/id-preview-01f2193e--166c453a-4fb4-4c59-abde-5ab2c6d3147b.lovable.app-1783761293591.png" },
     ],
     links: [
       {

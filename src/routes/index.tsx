@@ -16,7 +16,7 @@ type Category = {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Selam Cake Shop — Handcrafted Cakes Baked Fresh Daily" },
+      { title: "Selam Cake Shop" },
       {
         name: "description",
         content:
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Selam Cake Shop" },
       {
         property: "og:description",
-        content: "Handcrafted cakes, cupcakes & pastries baked fresh daily.",
+        content: "Browse Selam Cake Shop's collection of handcrafted cakes, cupcakes and pastries. Order fresh cakes for weddings, birthdays and every celebration.",
       },
       { property: "og:type", content: "website" },
     ],
