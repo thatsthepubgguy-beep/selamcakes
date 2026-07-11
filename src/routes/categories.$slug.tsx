@@ -424,6 +424,7 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
         "Your order has been saved successfully. The order details have been copied to your clipboard. Telegram has been opened—simply paste the message into the chat and press Send.",
       );
       setSuccess({ id: body.id, delivery_date: body.delivery_date });
+      onSuccess?.();
     } catch (err: any) {
       setError(err?.message || "Something went wrong");
     } finally {
