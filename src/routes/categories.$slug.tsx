@@ -396,16 +396,14 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
           customer_phone: phone.trim(),
           customer_address: address.trim(),
           delivery_date: deliveryDate,
-          items: [
-            {
-              name: item.name,
-              qty: 1,
-              price: Number(item.price) || 0,
-              img: item.img || undefined,
-            },
-          ],
-          total: Number(item.price) || 0,
-          cake_id: item.id,
+          items: entries.map((e) => ({
+            name: e.item.name,
+            qty: e.qty,
+            price: Number(e.item.price) || 0,
+            img: e.item.img || undefined,
+          })),
+          total,
+          cake_id: primary?.id ?? null,
           category_id: categoryId,
         }),
       });
