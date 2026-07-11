@@ -183,14 +183,48 @@ function CategoryPage() {
                         ETB {Number(it.price ?? 0).toFixed(0)}
                       </span>
                       {it.available ? (
-                        <button
-                          type="button"
-                          onClick={() => setCheckoutItem(it)}
-                          aria-label={`Order ${it.name}`}
-                          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e75480] text-white shadow-[0_8px_18px_-8px_rgba(231,84,128,0.7)] transition hover:scale-105 hover:bg-[#d84574] active:scale-95"
-                        >
-                          <ShoppingBag className="h-4 w-4" />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {cart[it.id] > 0 ? (
+                            <div className="flex items-center gap-1 rounded-full bg-pink-50 p-0.5 ring-1 ring-pink-100">
+                              <button
+                                type="button"
+                                onClick={() => decFromCart(it)}
+                                aria-label={`Remove one ${it.name}`}
+                                className="grid h-7 w-7 place-items-center rounded-full bg-white text-[#c04872] shadow-sm transition hover:bg-pink-100"
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="min-w-4 text-center text-xs font-bold text-[#2a1520]">
+                                {cart[it.id]}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => addToCart(it)}
+                                aria-label={`Add one ${it.name}`}
+                                className="grid h-7 w-7 place-items-center rounded-full bg-white text-[#c04872] shadow-sm transition hover:bg-pink-100"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => addToCart(it)}
+                              aria-label={`Add ${it.name} to selection`}
+                              className="grid h-9 w-9 place-items-center rounded-full bg-white text-[#c04872] ring-1 ring-pink-200 transition hover:scale-105 hover:bg-pink-50 active:scale-95"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setCheckoutItem(it)}
+                            aria-label={`Order ${it.name}`}
+                            className="grid h-9 w-9 place-items-center rounded-full bg-[#e75480] text-white shadow-[0_8px_18px_-8px_rgba(231,84,128,0.7)] transition hover:scale-105 hover:bg-[#d84574] active:scale-95"
+                          >
+                            <ShoppingBag className="h-4 w-4" />
+                          </button>
+                        </div>
                       ) : (
                         <button
                           type="button"
