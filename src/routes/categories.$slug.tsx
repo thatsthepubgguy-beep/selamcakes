@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ChevronLeft, X, Loader2, CheckCircle2, ShoppingBag, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, X, Loader2, CheckCircle2, ShoppingBag, SlidersHorizontal, Plus, Minus } from "lucide-react";
 
 type Category = { id: string; key: string; title: string; sub: string; img: string };
 type Item = {
