@@ -316,7 +316,6 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
   const TELEGRAM_URL = `https://t.me/${telegramUsername}`;
 
   function buildSummary(orderId: string, createdAt: string | null): string {
-    const total = Number(item.price) || 0;
     const when = createdAt ? new Date(createdAt) : new Date();
     const orderTime =
       `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, "0")}-${String(when.getDate()).padStart(2, "0")} ` +
@@ -333,7 +332,7 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
     lines.push(phone.trim());
     lines.push("");
     lines.push("Products:");
-    lines.push(`• ${item.name} × 1`);
+    entries.forEach((e) => lines.push(`• ${e.item.name} × ${e.qty}`));
     lines.push("");
     lines.push("Category:");
     lines.push(categoryName || "—");
