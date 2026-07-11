@@ -506,21 +506,28 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
           </div>
         ) : (
           <form onSubmit={submit} className="px-6 py-5">
-            <div className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-pink-100/70">
-              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#fbe6ec]">
-                {item.img ? (
-                  <img src={item.img} alt={item.name} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-2xl">🎂</div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold text-[#2a1520]">{item.name}</div>
-                {item.sub ? <div className="truncate text-xs text-slate-500">{item.sub}</div> : null}
-              </div>
-              <div className="text-sm font-bold text-[#c04872]">
-                ETB {Number(item.price ?? 0).toFixed(0)}
-              </div>
+            <div className="space-y-2">
+              {entries.map((e) => (
+                <div key={e.item.id} className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-pink-100/70">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#fbe6ec]">
+                    {e.item.img ? (
+                      <img src={e.item.img} alt={e.item.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-2xl">🎂</div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold text-[#2a1520]">
+                      {e.item.name}
+                      {e.qty > 1 ? <span className="text-slate-500"> × {e.qty}</span> : null}
+                    </div>
+                    {e.item.sub ? <div className="truncate text-xs text-slate-500">{e.item.sub}</div> : null}
+                  </div>
+                  <div className="text-sm font-bold text-[#c04872]">
+                    ETB {((Number(e.item.price) || 0) * e.qty).toFixed(0)}
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="mt-4 space-y-3">
