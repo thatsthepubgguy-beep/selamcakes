@@ -13,6 +13,7 @@ type Item = {
   img: string;
   available: boolean;
 };
+type CheckoutEntry = { item: Item; qty: number };
 
 export const Route = createFileRoute("/categories/$slug")({
   head: ({ params }) => ({
