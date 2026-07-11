@@ -467,8 +467,12 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
                 </span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Cake</span>
-                <span className="truncate font-medium text-[#2a1520]">{item.name}</span>
+                <span className="text-slate-500">{entries.length > 1 ? "Items" : "Cake"}</span>
+                <span className="truncate font-medium text-[#2a1520]">
+                  {entries.length > 1
+                    ? `${entries.reduce((n, e) => n + e.qty, 0)} items`
+                    : primary?.name}
+                </span>
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500">Delivery date</span>
@@ -480,7 +484,7 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500">Total</span>
-                <span className="font-semibold text-[#c04872]">ETB {Number(item.price ?? 0).toFixed(0)}</span>
+                <span className="font-semibold text-[#c04872]">ETB {total.toFixed(0)}</span>
               </div>
             </div>
             {confirmation ? (
