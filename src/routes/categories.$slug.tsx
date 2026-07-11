@@ -244,12 +244,41 @@ function CategoryPage() {
         </section>
       </div>
 
+      {cartCount > 0 && !checkoutItem && !multiCheckout ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-4 sm:px-8">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-full bg-[#2a1520] px-5 py-3 text-white shadow-[0_18px_40px_-12px_rgba(42,21,32,0.6)]">
+            <div className="min-w-0">
+              <div className="text-xs text-white/60">{cartCount} item{cartCount > 1 ? "s" : ""} selected</div>
+              <div className="font-serif text-lg">ETB {cartTotal.toFixed(0)}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMultiCheckout(cartEntries)}
+              className="inline-flex items-center gap-2 rounded-full bg-[#e75480] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_25px_-10px_rgba(231,84,128,0.7)] transition hover:bg-[#d84574]"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              Order selected
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {checkoutItem ? (
         <CheckoutModal
-          item={checkoutItem}
+          entries={[{ item: checkoutItem, qty: 1 }]}
           categoryId={cat?.id ?? null}
           categoryName={cat?.title ?? null}
           onClose={() => setCheckoutItem(null)}
+        />
+      ) : null}
+
+      {multiCheckout ? (
+        <CheckoutModal
+          entries={multiCheckout}
+          categoryId={cat?.id ?? null}
+          categoryName={cat?.title ?? null}
+          onClose={() => setMultiCheckout(null)}
+          onSuccess={() => setCart({})}
         />
       ) : null}
     </main>
