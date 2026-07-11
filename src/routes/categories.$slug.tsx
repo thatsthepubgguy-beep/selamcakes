@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ChevronLeft, X, Loader2, CheckCircle2, ShoppingBag, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, X, Loader2, CheckCircle2, ShoppingBag, SlidersHorizontal, Plus, Minus } from "lucide-react";
 
 type Category = { id: string; key: string; title: string; sub: string; img: string };
 type Item = {
@@ -13,6 +13,7 @@ type Item = {
   img: string;
   available: boolean;
 };
+type CheckoutEntry = { item: Item; qty: number };
 
 export const Route = createFileRoute("/categories/$slug")({
   head: ({ params }) => ({
@@ -47,6 +48,27 @@ function CategoryPage() {
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
   const [checkoutItem, setCheckoutItem] = useState<Item | null>(null);
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [multiCheckout, setMultiCheckout] = useState<CheckoutEntry[] | null>(null);
+
+  function addToCart(it: Item) {
+    setCart((c) => ({ ...c, [it.id]: (c[it.id] ?? 0) + 1 }));
+  }
+  function decFromCart(it: Item) {
+    setCart((c) => {
+      const next = { ...c };
+      const q = (next[it.id] ?? 0) - 1;
+      if (q <= 0) delete next[it.id];
+      else next[it.id] = q;
+      return next;
+    });
+  }
+
+  const cartEntries: CheckoutEntry[] = items
+    .filter((it) => cart[it.id] > 0)
+    .map((it) => ({ item: it, qty: cart[it.id] }));
+  const cartCount = cartEntries.reduce((n, e) => n + e.qty, 0);
+  const cartTotal = cartEntries.reduce((n, e) => n + (Number(e.item.price) || 0) * e.qty, 0);
 
   useEffect(() => {
     let alive = true;
@@ -161,14 +183,48 @@ function CategoryPage() {
                         ETB {Number(it.price ?? 0).toFixed(0)}
                       </span>
                       {it.available ? (
-                        <button
-                          type="button"
-                          onClick={() => setCheckoutItem(it)}
-                          aria-label={`Order ${it.name}`}
-                          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e75480] text-white shadow-[0_8px_18px_-8px_rgba(231,84,128,0.7)] transition hover:scale-105 hover:bg-[#d84574] active:scale-95"
-                        >
-                          <ShoppingBag className="h-4 w-4" />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {cart[it.id] > 0 ? (
+                            <div className="flex items-center gap-1 rounded-full bg-pink-50 p-0.5 ring-1 ring-pink-100">
+                              <button
+                                type="button"
+                                onClick={() => decFromCart(it)}
+                                aria-label={`Remove one ${it.name}`}
+                                className="grid h-7 w-7 place-items-center rounded-full bg-white text-[#c04872] shadow-sm transition hover:bg-pink-100"
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="min-w-4 text-center text-xs font-bold text-[#2a1520]">
+                                {cart[it.id]}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => addToCart(it)}
+                                aria-label={`Add one ${it.name}`}
+                                className="grid h-7 w-7 place-items-center rounded-full bg-white text-[#c04872] shadow-sm transition hover:bg-pink-100"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => addToCart(it)}
+                              aria-label={`Add ${it.name} to selection`}
+                              className="grid h-9 w-9 place-items-center rounded-full bg-white text-[#c04872] ring-1 ring-pink-200 transition hover:scale-105 hover:bg-pink-50 active:scale-95"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setCheckoutItem(it)}
+                            aria-label={`Order ${it.name}`}
+                            className="grid h-9 w-9 place-items-center rounded-full bg-[#e75480] text-white shadow-[0_8px_18px_-8px_rgba(231,84,128,0.7)] transition hover:scale-105 hover:bg-[#d84574] active:scale-95"
+                          >
+                            <ShoppingBag className="h-4 w-4" />
+                          </button>
+                        </div>
                       ) : (
                         <button
                           type="button"
@@ -188,19 +244,50 @@ function CategoryPage() {
         </section>
       </div>
 
+      {cartCount > 0 && !checkoutItem && !multiCheckout ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-4 sm:px-8">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-full bg-[#2a1520] px-5 py-3 text-white shadow-[0_18px_40px_-12px_rgba(42,21,32,0.6)]">
+            <div className="min-w-0">
+              <div className="text-xs text-white/60">{cartCount} item{cartCount > 1 ? "s" : ""} selected</div>
+              <div className="font-serif text-lg">ETB {cartTotal.toFixed(0)}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMultiCheckout(cartEntries)}
+              className="inline-flex items-center gap-2 rounded-full bg-[#e75480] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_25px_-10px_rgba(231,84,128,0.7)] transition hover:bg-[#d84574]"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              Order selected
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {checkoutItem ? (
         <CheckoutModal
-          item={checkoutItem}
+          entries={[{ item: checkoutItem, qty: 1 }]}
           categoryId={cat?.id ?? null}
           categoryName={cat?.title ?? null}
           onClose={() => setCheckoutItem(null)}
+        />
+      ) : null}
+
+      {multiCheckout ? (
+        <CheckoutModal
+          entries={multiCheckout}
+          categoryId={cat?.id ?? null}
+          categoryName={cat?.title ?? null}
+          onClose={() => setMultiCheckout(null)}
+          onSuccess={() => setCart({})}
         />
       ) : null}
     </main>
   );
 }
 
-function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item; categoryId: string | null; categoryName: string | null; onClose: () => void }) {
+function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }: { entries: CheckoutEntry[]; categoryId: string | null; categoryName: string | null; onClose: () => void; onSuccess?: () => void }) {
+  const primary = entries[0]?.item;
+  const total = entries.reduce((n, e) => n + (Number(e.item.price) || 0) * e.qty, 0);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
@@ -229,7 +316,6 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
   const TELEGRAM_URL = `https://t.me/${telegramUsername}`;
 
   function buildSummary(orderId: string, createdAt: string | null): string {
-    const total = Number(item.price) || 0;
     const when = createdAt ? new Date(createdAt) : new Date();
     const orderTime =
       `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, "0")}-${String(when.getDate()).padStart(2, "0")} ` +
@@ -246,7 +332,7 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
     lines.push(phone.trim());
     lines.push("");
     lines.push("Products:");
-    lines.push(`• ${item.name} × 1`);
+    entries.forEach((e) => lines.push(`• ${e.item.name} × ${e.qty}`));
     lines.push("");
     lines.push("Category:");
     lines.push(categoryName || "—");
@@ -310,16 +396,14 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
           customer_phone: phone.trim(),
           customer_address: address.trim(),
           delivery_date: deliveryDate,
-          items: [
-            {
-              name: item.name,
-              qty: 1,
-              price: Number(item.price) || 0,
-              img: item.img || undefined,
-            },
-          ],
-          total: Number(item.price) || 0,
-          cake_id: item.id,
+          items: entries.map((e) => ({
+            name: e.item.name,
+            qty: e.qty,
+            price: Number(e.item.price) || 0,
+            img: e.item.img || undefined,
+          })),
+          total,
+          cake_id: primary?.id ?? null,
           category_id: categoryId,
         }),
       });
@@ -340,6 +424,7 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
         "Your order has been saved successfully. The order details have been copied to your clipboard. Telegram has been opened—simply paste the message into the chat and press Send.",
       );
       setSuccess({ id: body.id, delivery_date: body.delivery_date });
+      onSuccess?.();
     } catch (err: any) {
       setError(err?.message || "Something went wrong");
     } finally {
@@ -382,8 +467,12 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
                 </span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Cake</span>
-                <span className="truncate font-medium text-[#2a1520]">{item.name}</span>
+                <span className="text-slate-500">{entries.length > 1 ? "Items" : "Cake"}</span>
+                <span className="truncate font-medium text-[#2a1520]">
+                  {entries.length > 1
+                    ? `${entries.reduce((n, e) => n + e.qty, 0)} items`
+                    : primary?.name}
+                </span>
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500">Delivery date</span>
@@ -395,7 +484,7 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500">Total</span>
-                <span className="font-semibold text-[#c04872]">ETB {Number(item.price ?? 0).toFixed(0)}</span>
+                <span className="font-semibold text-[#c04872]">ETB {total.toFixed(0)}</span>
               </div>
             </div>
             {confirmation ? (
@@ -417,21 +506,28 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
           </div>
         ) : (
           <form onSubmit={submit} className="px-6 py-5">
-            <div className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-pink-100/70">
-              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#fbe6ec]">
-                {item.img ? (
-                  <img src={item.img} alt={item.name} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-2xl">🎂</div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold text-[#2a1520]">{item.name}</div>
-                {item.sub ? <div className="truncate text-xs text-slate-500">{item.sub}</div> : null}
-              </div>
-              <div className="text-sm font-bold text-[#c04872]">
-                ETB {Number(item.price ?? 0).toFixed(0)}
-              </div>
+            <div className="space-y-2">
+              {entries.map((e) => (
+                <div key={e.item.id} className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-pink-100/70">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#fbe6ec]">
+                    {e.item.img ? (
+                      <img src={e.item.img} alt={e.item.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-2xl">🎂</div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold text-[#2a1520]">
+                      {e.item.name}
+                      {e.qty > 1 ? <span className="text-slate-500"> × {e.qty}</span> : null}
+                    </div>
+                    {e.item.sub ? <div className="truncate text-xs text-slate-500">{e.item.sub}</div> : null}
+                  </div>
+                  <div className="text-sm font-bold text-[#c04872]">
+                    ETB {((Number(e.item.price) || 0) * e.qty).toFixed(0)}
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="mt-4 space-y-3">
@@ -493,7 +589,7 @@ function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item
               <div>
                 <div className="text-xs uppercase tracking-wider text-slate-500">Total</div>
                 <div className="font-serif text-xl text-[#2a1520]">
-                  ETB {Number(item.price ?? 0).toFixed(0)}
+                  ETB {total.toFixed(0)}
                 </div>
               </div>
               <button
