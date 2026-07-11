@@ -47,6 +47,27 @@ function CategoryPage() {
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
   const [checkoutItem, setCheckoutItem] = useState<Item | null>(null);
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [multiCheckout, setMultiCheckout] = useState<CheckoutEntry[] | null>(null);
+
+  function addToCart(it: Item) {
+    setCart((c) => ({ ...c, [it.id]: (c[it.id] ?? 0) + 1 }));
+  }
+  function decFromCart(it: Item) {
+    setCart((c) => {
+      const next = { ...c };
+      const q = (next[it.id] ?? 0) - 1;
+      if (q <= 0) delete next[it.id];
+      else next[it.id] = q;
+      return next;
+    });
+  }
+
+  const cartEntries: CheckoutEntry[] = items
+    .filter((it) => cart[it.id] > 0)
+    .map((it) => ({ item: it, qty: cart[it.id] }));
+  const cartCount = cartEntries.reduce((n, e) => n + e.qty, 0);
+  const cartTotal = cartEntries.reduce((n, e) => n + (Number(e.item.price) || 0) * e.qty, 0);
 
   useEffect(() => {
     let alive = true;
