@@ -589,7 +589,7 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
               <div>
                 <div className="text-xs uppercase tracking-wider text-slate-500">Total</div>
                 <div className="font-serif text-xl text-[#2a1520]">
-                  ETB {Number(item.price ?? 0).toFixed(0)}
+                  ETB {total.toFixed(0)}
                 </div>
               </div>
               <button
