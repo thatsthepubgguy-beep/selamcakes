@@ -285,7 +285,9 @@ function CategoryPage() {
   );
 }
 
-function CheckoutModal({ item, categoryId, categoryName, onClose }: { item: Item; categoryId: string | null; categoryName: string | null; onClose: () => void }) {
+function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }: { entries: CheckoutEntry[]; categoryId: string | null; categoryName: string | null; onClose: () => void; onSuccess?: () => void }) {
+  const primary = entries[0]?.item;
+  const total = entries.reduce((n, e) => n + (Number(e.item.price) || 0) * e.qty, 0);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
