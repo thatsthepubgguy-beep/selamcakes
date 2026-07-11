@@ -110,7 +110,7 @@ function CategoryPage() {
           <Link
             to="/"
             aria-label="Back to categories"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#2a1520] shadow-[0_8px_20px_-12px_rgba(216,120,153,0.4)] ring-1 ring-pink-100/70 transition hover:-translate-x-0.5 hover:text-[#c04872]"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#2a1520] shadow-[0_8px_20px_-12px_rgba(216,120,153,0.4)] ring-1 ring-pink-100/70 transition hover:-tr[...]
           >
             <ChevronLeft className="h-5 w-5" />
           </Link>
@@ -120,7 +120,7 @@ function CategoryPage() {
           <button
             type="button"
             aria-label="Filter"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#2a1520] shadow-[0_8px_20px_-12px_rgba(216,120,153,0.4)] ring-1 ring-pink-100/70 transition hover:text-[#c04872]"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#2a1520] shadow-[0_8px_20px_-12px_rgba(216,120,153,0.4)] ring-1 ring-pink-100/70 transition hover:tex[...]
           >
             <SlidersHorizontal className="h-4 w-4" />
           </button>
@@ -152,7 +152,7 @@ function CategoryPage() {
               {items.map((it) => (
                 <article
                   key={it.id}
-                  className="group flex flex-col overflow-hidden rounded-[28px] bg-white p-3 shadow-[0_10px_30px_-18px_rgba(216,120,153,0.35)] ring-1 ring-pink-100/70 transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(216,120,153,0.55)]"
+                  className="group flex flex-col overflow-hidden rounded-[28px] bg-white p-3 shadow-[0_10px_30px_-18px_rgba(216,120,153,0.35)] ring-1 ring-pink-100/70 transition duration-300 hove[...]
                 >
                   <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#fbe6ec]">
                     {it.img ? (
@@ -220,7 +220,7 @@ function CategoryPage() {
                             type="button"
                             onClick={() => setCheckoutItem(it)}
                             aria-label={`Order ${it.name}`}
-                            className="grid h-9 w-9 place-items-center rounded-full bg-[#e75480] text-white shadow-[0_8px_18px_-8px_rgba(231,84,128,0.7)] transition hover:scale-105 hover:bg-[#d84574] active:scale-95"
+                            className="grid h-9 w-9 place-items-center rounded-full bg-[#e75480] text-white shadow-[0_8px_18px_-8px_rgba(231,84,128,0.7)] transition hover:scale-105 hover:bg-[#d84[...]
                           >
                             <ShoppingBag className="h-4 w-4" />
                           </button>
@@ -254,7 +254,7 @@ function CategoryPage() {
             <button
               type="button"
               onClick={() => setMultiCheckout(cartEntries)}
-              className="inline-flex items-center gap-2 rounded-full bg-[#e75480] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_25px_-10px_rgba(231,84,128,0.7)] transition hover:bg-[#d84574]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#e75480] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_25px_-10px_rgba(231,84,128,0.7)] transition hover:bg-[...]
             >
               <ShoppingBag className="h-4 w-4" />
               Order selected
@@ -285,7 +285,7 @@ function CategoryPage() {
   );
 }
 
-function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }: { entries: CheckoutEntry[]; categoryId: string | null; categoryName: string | null; onClose: () => void; onSuccess?: () => void }) {
+function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }: { entries: CheckoutEntry[]; categoryId: string | null; categoryName: string | null; onClose: () => void; onSucces[...]
   const primary = entries[0]?.item;
   const total = entries.reduce((n, e) => n + (Number(e.item.price) || 0) * e.qty, 0);
   const [name, setName] = useState("");
@@ -353,11 +353,11 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
     return lines.join("\n");
   }
 
-  async function copyToClipboard(text: string) {
+  async function copyToClipboard(text: string): Promise<boolean> {
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
-        return;
+        return true;
       }
     } catch {
       /* fall through to legacy copy */
@@ -372,8 +372,9 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
       ta.select();
       document.execCommand("copy");
       document.body.removeChild(ta);
+      return true;
     } catch {
-      /* ignore — Telegram still opens */
+      return false;
     }
   }
 
@@ -413,16 +414,24 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
       }
       const body = await res.json();
 
-      // Generate the structured order summary and copy it to the clipboard.
+      // Generate the structured order summary and attempt to copy it to the clipboard.
       const summary = buildSummary(body.id, body.created_at ?? null);
-      await copyToClipboard(summary);
+      const copied = await copyToClipboard(summary);
 
       // Open the Telegram profile in a new tab so the customer can paste & send.
       window.open(TELEGRAM_URL, "_blank", "noopener,noreferrer");
 
-      setConfirmation(
-        "Your order has been saved successfully. The order details have been copied to your clipboard. Telegram has been opened—simply paste the message into the chat and press Send.",
-      );
+      // Show different confirmation message based on clipboard success
+      if (copied) {
+        setConfirmation(
+          "Your order has been saved successfully. The order details have been copied to your clipboard. Telegram has been opened—simply paste the message into the chat and press Send."
+        );
+      } else {
+        setConfirmation(
+          "Your order has been saved successfully. Telegram has been opened. If clipboard copy failed, please manually copy this message and paste it into the chat:\n\n" + summary
+        );
+      }
+
       setSuccess({ id: body.id, delivery_date: body.delivery_date });
       onSuccess?.();
     } catch (err: any) {
@@ -595,7 +604,7 @@ function CheckoutModal({ entries, categoryId, categoryName, onClose, onSuccess }
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-full bg-[#e75480] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_25px_-10px_rgba(231,84,128,0.7)] transition hover:bg-[#d84574] disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full bg-[#e75480] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_25px_-10px_rgba(231,84,128,0.7)] transition hover:bg-[...]
               >
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {submitting ? "Placing…" : "Place order"}
