@@ -92,6 +92,14 @@ export default function SplashScreen({ onComplete }: SplashScreenProps) {
     };
   }, [onComplete]);
 
+  // Use the public image as a reliable fallback on production hosts (Vercel)
+  // Many dev asset pipelines emit a runtime-only path like /__l5e/... which may not
+  // exist in production. Prefer the public file when that occurs.
+  const logoUrl =
+    (logoAsset && typeof logoAsset.url === "string" && !logoAsset.url.includes("/__l5e/"))
+      ? logoAsset.url
+      : "/selam-cakes-logo.png";
+
   return (
     <div className={`splash-root${fadingOut ? " splash-fade-out" : ""}`}>
       <div className="splash-bg" />
@@ -99,7 +107,7 @@ export default function SplashScreen({ onComplete }: SplashScreenProps) {
       <div className="splash-scene">
         <div className="splash-logo-wrap">
           <img
-            src={logoAsset.url}
+            src={logoUrl}
             alt="Selam Cakes — Cake Art"
             className="splash-logo"
             draggable={false}
